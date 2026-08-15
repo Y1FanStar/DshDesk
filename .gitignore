@@ -1,0 +1,13 @@
+.superpowers/
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+
+# æœ¬åœ°è¿è¡Œæ—¶/è°ƒè¯•äº§ç‰©ï¼ˆå¯èƒ½å«ä¸ªäººä¼šè¯æ•°æ®ï¼Œç¦æ­¢æäº¤ï¼‰
+.dsh-home/
+.dsh-home-cold/
+repro/
+repro-server.log
+
+# Éè¼Æ/¼Æ»®ÎÄµµ£¨±¾µØ±£Áô£¬²»Ìá½»£©
+docs/
