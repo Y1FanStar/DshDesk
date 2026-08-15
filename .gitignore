@@ -1,0 +1,10 @@
+.superpowers/
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+
+# 本地运行时/调试产物（可能含个人会话数据，禁止提交）
+.dsh-home/
+.dsh-home-cold/
+repro/
+repro-server.log

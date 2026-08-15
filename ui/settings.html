@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>DSH Desktop 设置</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: #0d1117; color: #e6edf3; font-size: 13px;
+    padding: 20px 24px;
+  }
+  h1 { font-size: 15px; margin-bottom: 16px; color: #fff; }
+  .field { margin-bottom: 14px; }
+  .label { display: block; margin-bottom: 4px; color: #8b949e; }
+  .row { display: flex; gap: 8px; }
+  input[type=text] {
+    flex: 1; background: #161b26; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 6px; padding: 6px 8px; font-size: 13px; width: 100%;
+  }
+  button {
+    background: #21262d; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px;
+  }
+  button:hover { background: #30363d; }
+  button.primary { background: #4d6bfe; border-color: #4d6bfe; color: #fff; }
+  button.primary:hover { background: #5b77ff; }
+  .actions { margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end; }
+  #msg { margin-top: 12px; font-size: 12px; min-height: 16px; }
+  #msg.ok { color: #3fb950; }
+  #msg.err { color: #ff6b6b; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>DSH Desktop 设置</h1>
+
+  <div class="field">
+    <label class="label" for="cwd">Harness 位置</label>
+    <div class="row">
+      <input type="text" id="cwd" readonly placeholder="未设置" />
+      <button id="pick">重新选择…</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="label" for="url">DSH Web 地址</label>
+    <input type="text" id="url" placeholder="http://127.0.0.1:3080" />
+  </div>
+
+  <div class="field">
+    <label class="label" for="cmd">启动命令（空格分隔）</label>
+    <input type="text" id="cmd" placeholder="pnpm dsh web" />
+  </div>
+
+  <div class="actions">
+    <button id="cancel">取消</button>
+    <button id="save" class="primary">保存并重启</button>
+  </div>
+  <div id="msg"></div>
+
+  <script>
+    (function () {
+      var invoke = window.__TAURI__ && window.__TAURI__.core
+        ? window.__TAURI__.core.invoke
+        : null;
+      var cwdEl = document.getElementById('cwd');
+      var urlEl = document.getElementById('url');
+      var cmdEl = document.getElementById('cmd');
+      var msgEl = document.getElementById('msg');
+
+      function show(msg, ok) {
+        msgEl.textContent = msg;
+        msgEl.className = ok ? 'ok' : 'err';
+      }
+
+      function load() {
+        if (!invoke) { show('Tauri API 不可用', false); return; }
+        invoke('get_config').then(function (cfg) {
+          cwdEl.value = cfg.cwd || '';
+          urlEl.value = cfg.url || '';
+          cmdEl.value = (cfg.startCommand || []).join(' ');
+        }).catch(function (e) { show(String(e), false); });
+      }
+
+      document.getElementById('pick').addEventListener('click', function () {
+        if (!invoke) return;
+        invoke('pick_harness_folder', { default: cwdEl.value || null })
+          .then(function (p) { cwdEl.value = p; show('已选择：' + p, true); })
+          .catch(function (e) { show(String(e), false); });
+      });
+
+      document.getElementById('save').addEventListener('click', function () {
+        if (!invoke) return;
+        var startCommand = cmdEl.value.trim().split(/\s+/).filter(Boolean);
+        invoke('save_config', {
+          url: urlEl.value.trim(),
+          startCommand: startCommand,
+          cwd: cwdEl.value.trim()
+        }).then(function (msg) { show(msg, true); })
+          .catch(function (e) { show(String(e), false); });
+      });
+
+      document.getElementById('cancel').addEventListener('click', function () {
+        // 前端 window.close() 需要 core:window:allow-close ACL 权限（默认不授予），
+        // 改为调用 Rust 命令关闭。
+        if (invoke) invoke('close_settings');
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>
